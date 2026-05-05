@@ -1,0 +1,1641 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Jackson · 25</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Noto+Serif+SC:wght@300;400;500;600;700&family=Inter:wght@200;300;400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --blush: #D4B5A8;
+            --dusty-rose: #B8958E;
+            --mauve: #A89090;
+            --taupe: #8A7E78;
+            --warm-gray: #6E6560;
+            --charcoal: #2E2A26;
+            --cream: #F8F4F0;
+            --ivory: #F0EBE5;
+            --soft-black: #1A1816;
+            --gold: #B8A080;
+            --champagne: #C8B8A8;
+            --pixel-pink: #D4A0A0;
+            --pixel-cream: #E8D8C8;
+            --pixel-brown: #8B7355;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            font-family: 'Inter', 'Noto Serif SC', serif;
+            overflow: hidden;
+            background: var(--cream);
+            min-height: 100vh;
+            color: var(--charcoal);
+            touch-action: manipulation;
+        }
+
+        .scene {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(175deg, var(--cream) 0%, var(--ivory) 45%, #E8DDD4 100%);
+            transition: background 1.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .scene.dark {
+            background: linear-gradient(175deg, #141210 0%, #1E1A16 45%, #2A2420 100%);
+        }
+
+        .texture-overlay {
+            position: absolute;
+            inset: 0;
+            opacity: 0.025;
+            background-image: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M11 18c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm48 25c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm-43-7c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm63 31c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM34 90c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm56-76c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM12 86c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm28-65c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm23-11c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-6 60c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm29 22c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zM32 63c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm57-13c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-9-21c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM60 91c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM35 41c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2zM12 60c1.105 0 2-.895 2-2s-.895-2-2-2-2 .895-2 2 .895 2 2 2z' fill='%23000000' fill-opacity='1' fill-rule='evenodd'/%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .top-bar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: 24px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .brand-text {
+            font-family: 'Playfair Display', serif;
+            font-size: 0.75rem;
+            letter-spacing: 5px;
+            text-transform: uppercase;
+            color: var(--taupe);
+            font-weight: 400;
+        }
+
+        .scene.dark .brand-text {
+            color: var(--champagne);
+            opacity: 0.5;
+        }
+
+        .light-switch {
+            width: 44px;
+            height: 44px;
+            background: transparent;
+            border: 1.5px solid var(--taupe);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            position: relative;
+            font-size: 20px;
+        }
+
+        .light-switch:hover {
+            border-color: var(--charcoal);
+            transform: scale(1.08);
+        }
+
+        .scene.dark .light-switch {
+            border-color: var(--gold);
+        }
+
+        .spotlight {
+            position: fixed;
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(184,160,128,0.15) 0%, rgba(184,160,128,0.05) 40%, transparent 70%);
+            pointer-events: none;
+            z-index: 90;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+            transform: translate(-50%, -50%);
+        }
+
+        .spotlight.active {
+            opacity: 1;
+        }
+
+        .guide-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 300;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        .guide-overlay.show {
+            opacity: 1;
+        }
+
+        .guide-item {
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        .guide-item.active {
+            opacity: 1;
+            animation: guidePulse 2s ease-in-out infinite;
+        }
+
+        @keyframes guidePulse {
+            0%, 100% { transform: translate(-50%, 0); opacity: 0.7; }
+            50% { transform: translate(-50%, -6px); opacity: 1; }
+        }
+
+        .guide-dot {
+            width: 10px;
+            height: 10px;
+            background: var(--gold);
+            border-radius: 50%;
+            box-shadow: 0 0 16px rgba(184,160,128,0.6);
+        }
+
+        .guide-text {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 0.75rem;
+            color: var(--gold);
+            letter-spacing: 2px;
+            white-space: nowrap;
+            background: rgba(248,244,240,0.95);
+            padding: 6px 14px;
+            border-radius: 16px;
+            font-weight: 400;
+        }
+
+        .scene.dark .guide-text {
+            background: rgba(30,26,22,0.95);
+        }
+
+        .content-layer {
+            position: relative;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            padding: 80px 20px 100px;
+        }
+
+        .title-section {
+            text-align: center;
+            margin-bottom: 5vh;
+            position: relative;
+        }
+
+        .title-section .eyebrow {
+            font-family: 'Playfair Display', serif;
+            font-size: 0.7rem;
+            letter-spacing: 6px;
+            text-transform: uppercase;
+            color: var(--taupe);
+            margin-bottom: 16px;
+            font-weight: 400;
+        }
+
+        .scene.dark .title-section .eyebrow {
+            color: var(--champagne);
+            opacity: 0.6;
+        }
+
+        .title-section h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(2.2rem, 5vw, 3.8rem);
+            font-weight: 500;
+            color: var(--charcoal);
+            letter-spacing: 10px;
+            line-height: 1.1;
+            margin-bottom: 12px;
+        }
+
+        .scene.dark .title-section h1 {
+            color: var(--cream);
+        }
+
+        .title-section .divider {
+            width: 32px;
+            height: 1px;
+            background: var(--dusty-rose);
+            margin: 16px auto;
+        }
+
+        .title-section .subtitle {
+            font-family: 'Noto Serif SC', serif;
+            font-size: clamp(0.75rem, 1.5vw, 0.9rem);
+            color: var(--taupe);
+            letter-spacing: 5px;
+            font-weight: 300;
+        }
+
+        .scene.dark .title-section .subtitle {
+            color: var(--champagne);
+            opacity: 0.6;
+        }
+
+        .cake-section {
+            position: relative;
+            margin-bottom: 4vh;
+        }
+
+        .pixel-cake-wrapper {
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            image-rendering: pixelated;
+        }
+
+        .pixel-cake-wrapper:hover {
+            transform: translateY(-6px);
+        }
+
+        .pixel-cake-wrapper.shaking {
+            animation: pixelShake 0.5s steps(4) infinite;
+        }
+
+        @keyframes pixelShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-3px); }
+            75% { transform: translateX(3px); }
+        }
+
+        .pixel-cake {
+            position: relative;
+            width: 200px;
+            height: 260px;
+            image-rendering: pixelated;
+        }
+
+        .px {
+            position: absolute;
+            image-rendering: pixelated;
+        }
+
+        .px-plate {
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 220px;
+            height: 12px;
+            background: #C8B8A8;
+            box-shadow: 
+                0 -4px 0 #B8A898,
+                0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .px-tier-bottom {
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 170px;
+            height: 85px;
+            background: #A08060;
+            box-shadow:
+                inset -8px 0 0 #907050,
+                inset 8px 0 0 #B09070;
+        }
+
+        .px-tier-bottom::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 10px;
+            background: repeating-linear-gradient(
+                90deg,
+                #D4A0A0 0px,
+                #D4A0A0 18px,
+                #C89090 18px,
+                #C89090 22px,
+                #E8D8C8 22px,
+                #E8D8C8 40px,
+                #D8C8B8 40px,
+                #D8C8B8 44px
+            );
+        }
+
+        .px-deco-bottom {
+            position: absolute;
+            bottom: 55px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 20px;
+            letter-spacing: 14px;
+            white-space: nowrap;
+            filter: saturate(0.7);
+        }
+
+        .px-tier-top {
+            bottom: 95px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 120px;
+            height: 65px;
+            background: #D4A0A0;
+            box-shadow:
+                inset -6px 0 0 #C49090,
+                inset 6px 0 0 #E0B0B0;
+        }
+
+        .px-tier-top::before {
+            content: '';
+            position: absolute;
+            top: -8px;
+            left: 14px;
+            width: 22px;
+            height: 14px;
+            background: var(--cream);
+            border-radius: 11px 11px 0 0;
+            box-shadow: 
+                46px 0 0 var(--cream),
+                92px 0 0 var(--cream);
+        }
+
+        .px-deco-top {
+            position: absolute;
+            bottom: 130px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 18px;
+            letter-spacing: 10px;
+            white-space: nowrap;
+            filter: saturate(0.7);
+        }
+
+        .px-candle {
+            bottom: 160px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 10px;
+            height: 45px;
+            background: linear-gradient(90deg, #E8D8C8, #D8C8B8, #E8D8C8);
+            z-index: 5;
+        }
+
+        .px-candle::before {
+            content: '';
+            position: absolute;
+            top: -4px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 8px;
+            height: 4px;
+            background: #3E3A36;
+        }
+
+        .px-flame {
+            top: -26px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 16px;
+            height: 22px;
+            background: #F0D080;
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            animation: pxFlameFlicker 0.12s steps(2) infinite alternate;
+            opacity: 1;
+            transition: opacity 0.6s ease;
+        }
+
+        .px-flame.out {
+            opacity: 0;
+        }
+
+        .px-flame::before {
+            content: '';
+            position: absolute;
+            top: 5px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 10px;
+            height: 12px;
+            background: #F8E8A0;
+            border-radius: 50%;
+        }
+
+        @keyframes pxFlameFlicker {
+            0% { transform: translateX(-50%) scaleY(1) scaleX(1); }
+            100% { transform: translateX(-50%) scaleY(1.15) scaleX(0.9); }
+        }
+
+        .px-flame-glow {
+            top: -42px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 55px;
+            height: 55px;
+            background: radial-gradient(circle, rgba(240,208,128,0.15) 0%, transparent 70%);
+            border-radius: 50%;
+            opacity: 1;
+            transition: opacity 0.6s ease;
+            pointer-events: none;
+        }
+
+        .px-flame-glow.out {
+            opacity: 0;
+        }
+
+        .candle-ambience {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 350px;
+            height: 350px;
+            background: radial-gradient(circle, rgba(240,208,128,0.06) 0%, transparent 65%);
+            border-radius: 50%;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 1.2s ease;
+            z-index: 15;
+        }
+
+        .scene.dark .candle-ambience {
+            opacity: 1;
+        }
+
+        .px-smoke {
+            top: -28px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 8px;
+            height: 8px;
+            background: rgba(160,160,160,0.3);
+            border-radius: 50%;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .px-smoke.active {
+            animation: pxSmokeRise 2s ease-out forwards;
+        }
+
+        @keyframes pxSmokeRise {
+            0% { opacity: 0.3; transform: translateX(-50%) translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateX(-50%) translateY(-60px) scale(2); }
+        }
+
+        .pixel-potato {
+            position: absolute;
+            bottom: 8%;
+            left: 6%;
+            width: 100px;
+            height: 125px;
+            cursor: pointer;
+            z-index: 30;
+            image-rendering: pixelated;
+            transition: transform 0.3s ease;
+        }
+
+        .pixel-potato:hover {
+            transform: translateY(-4px) rotate(-2deg);
+        }
+
+        .px-potato-body {
+            position: relative;
+            width: 90px;
+            height: 110px;
+            background: #B89878;
+            border-radius: 40% 45% 42% 48% / 48% 48% 45% 45%;
+            box-shadow: 
+                inset -4px 0 0 #A88868,
+                inset 4px 0 0 #C8A888,
+                0 4px 12px rgba(0,0,0,0.08);
+            animation: potatoFloat 3s ease-in-out infinite;
+        }
+
+        @keyframes potatoFloat {
+            0%, 100% { transform: translateY(0) rotate(-1deg); }
+            50% { transform: translateY(-3px) rotate(1deg); }
+        }
+
+        .px-glasses {
+            position: absolute;
+            top: 26px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 4px;
+        }
+
+        .px-glasses-frame {
+            width: 22px;
+            height: 16px;
+            border: 2.5px solid #2E2A26;
+            background: rgba(255,255,255,0.03);
+        }
+
+        .px-glasses-bridge {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 6px;
+            height: 2px;
+            background: #2E2A26;
+        }
+
+        .px-glasses-temple {
+            position: absolute;
+            top: 5px;
+            width: 10px;
+            height: 2px;
+            background: #2E2A26;
+        }
+
+        .px-glasses-temple.left {
+            left: -10px;
+            transform: rotate(-12deg);
+        }
+
+        .px-glasses-temple.right {
+            right: -10px;
+            transform: rotate(12deg);
+        }
+
+        .px-potato-eyes {
+            position: absolute;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 16px;
+        }
+
+        .px-potato-eye {
+            width: 5px;
+            height: 5px;
+            background: #2E2A26;
+            border-radius: 50%;
+        }
+
+        .px-potato-blush {
+            position: absolute;
+            top: 44px;
+            width: 12px;
+            height: 6px;
+            background: rgba(180,100,100,0.2);
+            border-radius: 50%;
+        }
+
+        .px-potato-blush.left { left: 16px; }
+        .px-potato-blush.right { right: 16px; }
+
+        .px-potato-mouth {
+            position: absolute;
+            top: 52px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 14px;
+            height: 5px;
+            border-bottom: 1.5px solid #2E2A26;
+            border-radius: 0 0 14px 14px;
+        }
+
+        .px-potato-tag {
+            position: absolute;
+            bottom: 6px;
+            right: -6px;
+            background: var(--cream);
+            padding: 2px 7px;
+            font-size: 7px;
+            color: var(--taupe);
+            font-weight: 500;
+            letter-spacing: 1px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+            transform: rotate(8deg);
+            font-family: 'Inter', sans-serif;
+            text-transform: uppercase;
+        }
+
+        .potato-bubble {
+            position: absolute;
+            top: -50px;
+            left: 50%;
+            transform: translateX(-50%) scale(0);
+            background: var(--cream);
+            padding: 10px 16px;
+            border: 1px solid var(--blush);
+            font-size: 13px;
+            color: var(--charcoal);
+            font-weight: 400;
+            white-space: nowrap;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+            transition: transform 0.35s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            z-index: 40;
+            letter-spacing: 0.5px;
+            font-family: 'Noto Serif SC', serif;
+            border-radius: 16px;
+        }
+
+        .potato-bubble.show {
+            transform: translateX(-50%) scale(1);
+        }
+
+        .bottom-section {
+            position: absolute;
+            bottom: 5%;
+            left: 0;
+            right: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+            z-index: 20;
+        }
+
+        .action-btn {
+            padding: 14px 40px;
+            background: transparent;
+            color: var(--charcoal);
+            border: 1px solid var(--taupe);
+            font-size: 0.75rem;
+            font-weight: 400;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            font-family: 'Playfair Display', serif;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .action-btn::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: var(--charcoal);
+            transform: translateY(100%);
+            transition: transform 0.4s ease;
+            z-index: -1;
+        }
+
+        .action-btn:hover::before {
+            transform: translateY(0);
+        }
+
+        .action-btn:hover {
+            color: var(--cream);
+            border-color: var(--charcoal);
+            letter-spacing: 6px;
+        }
+
+        .scene.dark .action-btn {
+            color: var(--champagne);
+            border-color: var(--champagne);
+        }
+
+        .scene.dark .action-btn::before {
+            background: var(--champagne);
+        }
+
+        .scene.dark .action-btn:hover {
+            color: var(--soft-black);
+            border-color: var(--champagne);
+        }
+
+        .action-btn.hidden {
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(20px);
+        }
+
+        .hint-text {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 0.7rem;
+            color: var(--taupe);
+            letter-spacing: 3px;
+            font-weight: 300;
+            opacity: 0.5;
+        }
+
+        .scene.dark .hint-text {
+            color: var(--champagne);
+        }
+
+        .card-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(26,24,22,0.5);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.8s ease;
+        }
+
+        .card-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .birthday-card {
+            width: 520px;
+            max-width: 92vw;
+            max-height: 80vh;
+            overflow-y: auto;
+            background: var(--cream);
+            padding: 48px 40px;
+            box-shadow: 
+                0 40px 100px rgba(0,0,0,0.15),
+                0 0 0 1px rgba(0,0,0,0.04);
+            transform: translateY(60px) scale(0.92);
+            transition: transform 0.9s cubic-bezier(0.34, 1.56, 0.64, 1);
+            position: relative;
+            border: 1px solid rgba(180,160,150,0.3);
+        }
+
+        .card-overlay.active .birthday-card {
+            transform: translateY(0) scale(1);
+        }
+
+        .card-close {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            width: 32px;
+            height: 32px;
+            background: transparent;
+            border: 1px solid var(--blush);
+            cursor: pointer;
+            font-size: 18px;
+            color: var(--taupe);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.3s ease;
+            font-family: 'Inter', sans-serif;
+            font-weight: 200;
+            line-height: 1;
+        }
+
+        .card-close:hover {
+            border-color: var(--charcoal);
+            color: var(--charcoal);
+            transform: rotate(90deg);
+        }
+
+        .card-header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .card-header h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(1.8rem, 4vw, 2.6rem);
+            font-weight: 500;
+            color: var(--charcoal);
+            letter-spacing: 6px;
+            margin-bottom: 8px;
+        }
+
+        .card-header .age-line {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 0.7rem;
+            color: var(--taupe);
+            letter-spacing: 3px;
+            font-weight: 300;
+        }
+
+        .card-divider {
+            width: 24px;
+            height: 1px;
+            background: var(--dusty-rose);
+            margin: 20px auto;
+        }
+
+        .card-quote {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .card-quote .phrase {
+            font-family: 'Playfair Display', serif;
+            font-size: clamp(1.3rem, 3vw, 1.7rem);
+            font-weight: 500;
+            font-style: italic;
+            color: var(--charcoal);
+            letter-spacing: 1px;
+            margin-bottom: 6px;
+        }
+
+        .card-quote .origin {
+            font-size: 0.65rem;
+            color: var(--taupe);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            font-weight: 300;
+        }
+
+        .card-body {
+            margin-bottom: 28px;
+        }
+
+        .card-body p {
+            font-family: 'Noto Serif SC', serif;
+            font-size: clamp(0.8rem, 2vw, 0.9rem);
+            line-height: 2.4;
+            color: var(--warm-gray);
+            text-align: justify;
+            margin-bottom: 14px;
+            text-indent: 2em;
+            font-weight: 300;
+        }
+
+        .card-footer {
+            text-align: center;
+            padding-top: 16px;
+            border-top: 1px solid rgba(180,160,150,0.3);
+        }
+
+        .card-footer p {
+            font-family: 'Playfair Display', serif;
+            font-size: 0.8rem;
+            color: var(--taupe);
+            font-style: italic;
+            letter-spacing: 1px;
+            font-weight: 400;
+        }
+
+        .danmaku-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 5;
+        }
+
+        .danmaku-item {
+            position: absolute;
+            white-space: nowrap;
+            font-family: 'Playfair Display', serif;
+            font-size: 1.05rem;
+            color: var(--taupe);
+            opacity: 0.35;
+            letter-spacing: 1px;
+            animation: danmakuSlide linear forwards;
+            font-weight: 400;
+        }
+
+        @keyframes danmakuSlide {
+            0% { transform: translateX(100vw); }
+            100% { transform: translateX(-100%); }
+        }
+
+        .scene.dark .danmaku-item {
+            color: var(--champagne);
+            opacity: 0.25;
+        }
+
+        .confetti {
+            position: fixed;
+            width: 5px;
+            height: 5px;
+            top: -10px;
+            z-index: 150;
+            pointer-events: none;
+        }
+
+        @keyframes confettiFall {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+
+        .particle {
+            position: absolute;
+            width: 3px;
+            height: 3px;
+            background: var(--gold);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: particleFloat 2.5s ease-out forwards;
+        }
+
+        @keyframes particleFloat {
+            0% { transform: scale(0); opacity: 0.8; }
+            100% { transform: scale(1.5); opacity: 0; }
+        }
+
+        .birthday-card::-webkit-scrollbar {
+            width: 2px;
+        }
+
+        .birthday-card::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .birthday-card::-webkit-scrollbar-thumb {
+            background: var(--blush);
+        }
+
+        @media (max-width: 768px) {
+            .top-bar {
+                padding: 16px 20px;
+            }
+            .content-layer {
+                padding: 70px 16px 90px;
+            }
+            .title-section {
+                margin-bottom: 3vh;
+            }
+            .pixel-cake {
+                transform: scale(0.85);
+            }
+            .pixel-potato {
+                transform: scale(0.8);
+                left: 3%;
+                bottom: 12%;
+            }
+            .pixel-potato:hover {
+                transform: scale(0.8) translateY(-4px);
+            }
+            .bottom-section {
+                bottom: 4%;
+            }
+            .birthday-card {
+                padding: 36px 24px;
+            }
+        }
+
+        @media (max-height: 700px) {
+            .title-section {
+                margin-bottom: 2vh;
+            }
+            .cake-section {
+                margin-bottom: 2vh;
+            }
+            .pixel-cake {
+                transform: scale(0.75);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="scene" id="scene">
+        <div class="texture-overlay"></div>
+        <div class="danmaku-container" id="danmakuContainer"></div>
+
+        <div class="spotlight" id="spotlight"></div>
+
+        <div class="guide-overlay" id="guideOverlay">
+            <div class="guide-item" id="guidePotato" style="bottom: 20%; left: 10%;">
+                <div class="guide-dot"></div>
+                <div class="guide-text">戳戳土豆</div>
+            </div>
+            <div class="guide-item" id="guideLight" style="top: 80px; right: 30px;">
+                <div class="guide-dot"></div>
+                <div class="guide-text">关灯许愿</div>
+            </div>
+            <div class="guide-item" id="guideCake" style="top: 50%; left: 50%;">
+                <div class="guide-dot"></div>
+                <div class="guide-text">吹蜡烛啦</div>
+            </div>
+        </div>
+
+        <div class="top-bar">
+            <div class="brand-text">A Celebration</div>
+            <div class="light-switch" id="lightSwitch">💡</div>
+        </div>
+
+        <div class="content-layer">
+            <div class="title-section">
+                <div class="eyebrow">A Celebration</div>
+                <h1>生日快乐</h1>
+                <div class="divider"></div>
+                <div class="subtitle">Jackson · 二十五岁</div>
+            </div>
+
+            <div class="cake-section">
+                <div class="pixel-cake-wrapper" id="cakeWrapper">
+                    <div class="candle-ambience"></div>
+                    <div class="pixel-cake">
+                        <div class="px px-candle">
+                            <div class="px px-flame" id="flame">
+                                <div class="px px-flame-glow" id="flameGlow"></div>
+                            </div>
+                            <div class="px px-smoke" id="smoke"></div>
+                        </div>
+                        <div class="px px-tier-top">
+                            <div class="px px-deco-top">🍓 🌸 🍓</div>
+                        </div>
+                        <div class="px px-tier-bottom">
+                            <div class="px px-deco-bottom">✨ 🎀 ✨ 🎀 ✨</div>
+                        </div>
+                        <div class="px px-plate"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="pixel-potato" id="potato">
+            <div class="potato-bubble" id="potatoBubble"></div>
+            <div class="px-potato-body">
+                <div class="px-glasses">
+                    <div class="px-glasses-temple left"></div>
+                    <div class="px-glasses-frame"></div>
+                    <div class="px-glasses-bridge"></div>
+                    <div class="px-glasses-frame"></div>
+                    <div class="px-glasses-temple right"></div>
+                </div>
+                <div class="px-potato-eyes">
+                    <div class="px-potato-eye"></div>
+                    <div class="px-potato-eye"></div>
+                </div>
+                <div class="px-potato-blush left"></div>
+                <div class="px-potato-blush right"></div>
+                <div class="px-potato-mouth"></div>
+            </div>
+            <div class="px-potato-tag">Jellycat</div>
+        </div>
+
+        <div class="bottom-section">
+            <button class="action-btn hidden" id="cardBtn">打开贺卡</button>
+            <div class="hint-text" id="hintText">先和土豆打个招呼吧 ~</div>
+        </div>
+    </div>
+
+    <div class="card-overlay" id="cardOverlay">
+        <div class="birthday-card">
+            <button class="card-close" id="cardClose">×</button>
+            
+            <div class="card-header">
+                <h2>Jackson</h2>
+                <div class="age-line">二十五岁 · 生日快乐</div>
+            </div>
+            
+            <div class="card-divider"></div>
+            
+            <div class="card-quote">
+                <div class="phrase">"Blind for Love"</div>
+                <div class="origin">源自古希腊谚语 "Love is blind"</div>
+            </div>
+            
+            <div class="card-body">
+                <p>我们总以为爱是向外的奔赴，可它最该有的落点，从来都是向内的交付。这份不设前提、无所畏惧的爱，最先、也最该完整留给的人，是你自己。</p>
+                <p>希望你永远敢无条件地爱自己，永远笃定自己值得所有美好。无论每个行动的结果好坏，无论世界如何给我们制定标准，永远对自己付出最无畏的爱。</p>
+            </div>
+            
+            <div class="card-footer">
+                <p>May you always be the first to receive your own devotion.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== 弹幕数据（120条） =====
+        const danmakuQuotes = [
+            '"To love oneself is the beginning of a lifelong romance." — Oscar Wilde',
+            '"爱自己，是终身浪漫的开始。" — 王尔德',
+            '"The only way to deal with an unfree world is to become so absolutely free that your very existence is an act of rebellion." — Camus',
+            '"对待一个不自由的世界，唯一的方式是变得如此自由，以至于你的存在本身就是一种反叛。" — 加缪',
+            '"I am not afraid of storms, for I am learning how to sail my ship." — Louisa May Alcott',
+            '"我不惧怕风暴，因为我正在学习如何驾驶自己的船。" — 路易莎·梅·奥尔科特',
+            '"The most beautiful things in the world cannot be seen or touched, they are felt with the heart." — The Little Prince',
+            '"世上最美好的事物看不见也摸不着，要用心去感受。" — 《小王子》',
+            '"We are all in the gutter, but some of us are looking at the stars." — Oscar Wilde',
+            '"我们都身处阴沟，但仍有人仰望星空。" — 王尔德',
+            '"It is not our abilities that show what we truly are. It is our choices." — Dumbledore',
+            '"决定我们是什么人的，不是我们的能力，而是我们的选择。" — 邓布利多',
+            '"Happiness can be found even in the darkest of times, if one only remembers to turn on the light." — Dumbledore',
+            '"即使在最黑暗的时刻，也能找到幸福，只要记得点亮灯火。" — 邓布利多',
+            '"No one can make you feel inferior without your consent." — Eleanor Roosevelt',
+            '"未经你的同意，没有人能让你感到自卑。" — 埃莉诺·罗斯福',
+            '"What lies behind us and what lies before us are tiny matters compared to what lies within us." — Emerson',
+            '"与我们内心的东西相比，我们身后和面前的一切都微不足道。" — 爱默生',
+            '"The cave you fear to enter holds the treasure you seek." — Joseph Campbell',
+            '"你害怕进入的洞穴，藏着你寻求的宝藏。" — 约瑟夫·坎贝尔',
+            '"You have within you right now, everything you need." — Wayne Dyer',
+            '"此刻你内心已经拥有你需要的一切。" — 韦恩·戴尔',
+            '"Be yourself; everyone else is already taken." — Oscar Wilde',
+            '"做你自己，因为别人都有人做了。" — 王尔德',
+            '"It does not matter how slowly you go as long as you do not stop." — Confucius',
+            '"只要不停下，走得多慢都没关系。" — 孔子',
+            '"Twenty-five is the age of the soul." — Victor Hugo',
+            '"二十五岁是灵魂的年岁。" — 维克多·雨果',
+            '"You are never too old to set another goal or to dream a new dream." — C.S. Lewis',
+            '"你永远不会老到不能设定新目标或拥有新梦想。" — C.S. 刘易斯',
+            '"The only journey is the one within." — Rainer Maria Rilke',
+            '"唯一的旅程是内心的旅程。" — 里尔克',
+            '"Do not go gentle into that good night." — Dylan Thomas',
+            '"不要温和地走进那个良夜。" — 狄兰·托马斯',
+            '"I am the master of my fate, I am the captain of my soul." — Invictus',
+            '"我是我命运的主人，我是我灵魂的船长。" — 《不可征服》',
+            '"Not all those who wander are lost." — Tolkien',
+            '"并非所有流浪的人都迷失了方向。" — 托尔金',
+            '"There is some good in this world, and it is worth fighting for." — Tolkien',
+            '"这世上仍有美好，值得为之奋斗。" — 托尔金',
+            '"Carpe diem. Seize the day, boys. Make your lives extraordinary." — Dead Poets Society',
+            '"把握今朝。抓住每一天，让你的生命非凡。" — 《死亡诗社》',
+            '"Hope is a good thing, maybe the best of things, and no good thing ever dies." — Shawshank Redemption',
+            '"希望是美好的，也许是人间至善，而美好的事物永不消逝。" — 《肖申克的救赎》',
+            '"Life was like a box of chocolates. You never know what you are gonna get." — Forrest Gump',
+            '"生活就像一盒巧克力，你永远不知道下一颗是什么。" — 《阿甘正传》',
+            '"Every man dies, not every man really lives." — Braveheart',
+            '"每个人都会死，但不是每个人都真正活过。" — 《勇敢的心》',
+            '"All we have to decide is what to do with the time that is given us." — Tolkien',
+            '"我们要决定的只是如何用上天赐予我们的时间。" — 托尔金',
+            '"Even the darkest night will end and the sun will rise." — Victor Hugo',
+            '"即使最黑暗的夜晚也会结束，太阳终将升起。" — 维克多·雨果',
+            '"The flower that blooms in adversity is the most rare and beautiful of all." — Mulan',
+            '"逆境中绽放的花朵，才是最珍贵最美丽的。" — 《花木兰》',
+            '"Oh yes, the past can hurt. But the way I see it, you can either run from it, or learn from it." — Rafiki',
+            '"是啊，过去会伤人。但在我看来，你要么逃避，要么从中学习。" — 拉飞奇',
+            '"Just keep swimming." — Finding Nemo',
+            '"一直游下去就好了。" — 《海底总动员》',
+            '"To see the world, things dangerous to come to, to see behind walls, draw closer, to find each other, and to feel. That is the purpose of life." — The Secret Life of Walter Mitty',
+            '"看世界，冒险，看穿围墙，靠近彼此，感受生活。这就是人生的目的。" — 《白日梦想家》',
+            '"You is kind. You is smart. You is important." — The Help',
+            '"你很善良。你很聪明。你很重要。" — 《相助》',
+            '"Make each day your masterpiece." — John Wooden',
+            '"让每一天都成为你的杰作。" — 约翰·伍登',
+            '"Believe you can and you are halfway there." — Theodore Roosevelt',
+            '"相信你能，你就已经成功了一半。" — 西奥多·罗斯福',
+            '"The best way to predict the future is to create it." — Peter Drucker',
+            '"预测未来的最好方式是创造它。" — 彼得·德鲁克',
+            '"Do what you can, with what you have, where you are." — Theodore Roosevelt',
+            '"用你所拥有的，在你所在的地方，做你能做的。" — 西奥多·罗斯福',
+            '"It always seems impossible until it is done." — Nelson Mandela',
+            '"在完成之前，一切似乎都不可能。" — 纳尔逊·曼德拉',
+            '"The greatest glory in living lies not in never falling, but in rising every time we fall." — Nelson Mandela',
+            '"生命中最伟大的荣耀不在于从不跌倒，而在于每次跌倒后都能站起来。" — 纳尔逊·曼德拉',
+            '"In the middle of difficulty lies opportunity." — Albert Einstein',
+            '"困境之中蕴藏着机遇。" — 爱因斯坦',
+            '"Strive not to be a success, but rather to be of value." — Albert Einstein',
+            '"不要努力成为一个成功者，而要努力成为一个有价值的人。" — 爱因斯坦',
+            '"The only impossible journey is the one you never begin." — Tony Robbins',
+            '"唯一不可能的旅程是你从未开始的旅程。" — 托尼·罗宾斯',
+            '"Your time is limited, do not waste it living someone elses life." — Steve Jobs',
+            '"你的时间有限，不要浪费在过别人的生活上。" — 史蒂夫·乔布斯',
+            '"Stay hungry, stay foolish." — Steve Jobs',
+            '"求知若饥，虚心若愚。" — 史蒂夫·乔布斯',
+            '"The only way to do great work is to love what you do." — Steve Jobs',
+            '"做伟大工作的唯一方式是热爱你所做的事。" — 史蒂夫·乔布斯',
+            '"Have the courage to follow your heart and intuition." — Steve Jobs',
+            '"要有勇气追随你的内心和直觉。" — 史蒂夫·乔布斯',
+            '"Turn your wounds into wisdom." — Oprah Winfrey',
+            '"把你的伤口变成智慧。" — 奥普拉·温弗瑞',
+            '"The biggest adventure you can take is to live the life of your dreams." — Oprah Winfrey',
+            '"你能做的最大冒险就是过你梦想中的生活。" — 奥普拉·温弗瑞',
+            '"You become what you believe." — Oprah Winfrey',
+            '"你成为你相信的样子。" — 奥普拉·温弗瑞',
+            '"Pain is inevitable. Suffering is optional." — Haruki Murakami',
+            '"痛苦不可避免，但受苦是可选的。" — 村上春树',
+            '"Whatever you are, be a good one." — Abraham Lincoln',
+            '"无论你是什么，做一个好的。" — 亚伯拉罕·林肯',
+            '"The best time to plant a tree was 20 years ago. The second best time is now." — Chinese Proverb',
+            '"种一棵树最好的时间是二十年前，其次是现在。" — 中国谚语',
+            '"A journey of a thousand miles begins with a single step." — Lao Tzu',
+            '"千里之行，始于足下。" — 老子',
+            '"He who has a why to live can bear almost any how." — Nietzsche',
+            '"知道为何而活的人，几乎可以忍受任何生活。" — 尼采',
+            '"That which does not kill us makes us stronger." — Nietzsche',
+            '"杀不死我们的，使我们更强大。" — 尼采',
+            '"Amor fati. Love of fate." — Nietzsche',
+            '"热爱命运。" — 尼采',
+            '"One must still have chaos in oneself to be able to give birth to a dancing star." — Nietzsche',
+            '"一个人内心必须仍有混沌，才能诞生出跳舞的星辰。" — 尼采',
+            '"Live as if you were to die tomorrow. Learn as if you were to live forever." — Gandhi',
+            '"像明天就要死去一样活着，像永远活着一样学习。" — 甘地',
+            '"Be the change that you wish to see in the world." — Gandhi',
+            '"成为你希望在这个世界上看到的改变。" — 甘地',
+            '"An eye for an eye only ends up making the whole world blind." — Gandhi',
+            '"以眼还眼只会让整个世界失明。" — 甘地',
+            '"Happiness is when what you think, what you say, and what you do are in harmony." — Gandhi',
+            '"幸福就是你所想、所说、所做和谐一致。" — 甘地',
+            '"Strength does not come from physical capacity. It comes from an indomitable will." — Gandhi',
+            '"力量并非来自身体能力，而是来自不屈的意志。" — 甘地',
+            '"Where there is love there is life." — Gandhi',
+            '"哪里有爱，哪里就有生命。" — 甘地',
+            '"In a gentle way, you can shake the world." — Gandhi',
+            '"以温柔的方式，你可以撼动世界。" — 甘地',
+            '"The good man is the friend of all living things." — Gandhi',
+            '"善良的人是所有生灵的朋友。" — 甘地',
+            '"Satisfaction lies in the effort, not in the attainment." — Gandhi',
+            '"满足在于努力，不在于成就。" — 甘地',
+            '"Hate the sin, love the sinner." — Gandhi',
+            '"恨罪，爱罪人。" — 甘地',
+            '"Nobody can hurt me without my permission." — Gandhi',
+            '"未经我的允许，没人能伤害我。" — 甘地',
+            '"A man is but the product of his thoughts. What he thinks, he becomes." — Gandhi',
+            '"人是其思想的产物，他想什么，就成为什么。" — 甘地',
+            '"Glory lies in the attempt to reach ones goal and not in reaching it." — Gandhi',
+            '"荣耀在于试图达到目标，而不在于达到它。" — 甘地',
+            '"You must not lose faith in humanity." — Gandhi',
+            '"你不能失去对人性的信心。" — 甘地',
+            '"Each night, when I go to sleep, I die. And the next morning, when I wake up, I am reborn." — Gandhi',
+            '"每晚入睡时我死去，每早醒来时我重生。" — 甘地',
+            '"The simplest acts of kindness are by far more powerful than a thousand heads bowing in prayer." — Gandhi',
+            '"迄今为止，最简单的善举比千人低头祈祷更有力量。" — 甘地',
+            '"To believe in something, and not to live it, is dishonest." — Gandhi',
+            '"相信某事而不去实践它，是不诚实的。" — 甘地',
+            '"There is more to life than increasing its speed." — Gandhi',
+            '"生活不仅仅是提高它的速度。" — 甘地',
+            '"Man often becomes what he believes himself to be." — Gandhi',
+            '"人往往成为他相信自己会成为的样子。" — 甘地',
+            '"If I have the belief that I can do it, I shall surely acquire the capacity to do it." — Gandhi',
+            '"如果我相信我能做到，我也一定会获得这种能力。" — 甘地',
+            '"Honest disagreement is often a good sign of progress." — Gandhi',
+            '"诚实的分歧往往是进步的好兆头。" — 甘地',
+            '"It is health that is real wealth and not pieces of gold and silver." — Gandhi',
+            '"真正的财富是健康，而不是金银。" — 甘地',
+            '"My life is my message." — Gandhi',
+            '"我的生命就是我的讯息。" — 甘地',
+            '"Peace is its own reward." — Gandhi',
+            '"和平本身就是回报。" — 甘地',
+            '"There is no god higher than truth." — Gandhi',
+            '"没有比真理更高的神。" — 甘地',
+            '"Faith is not something to grasp, it is a state to grow into." — Gandhi',
+            '"信仰不是要去抓住的东西，而是要成长进入的状态。" — 甘地',
+            '"We may stumble and fall but shall rise again." — Gandhi',
+            '"我们可能跌倒，但会再次站起来。" — 甘地',
+            '"What barrier is there that love cannot break?" — Gandhi',
+            '"有什么障碍是爱不能打破的？" — 甘地',
+            '"I will not let anyone walk through my mind with their dirty feet." — Gandhi',
+            '"我不会让任何人用他们肮脏的脚走过我的心灵。" — 甘地',
+            '"Speak only if it improves upon the silence." — Gandhi',
+            '"只有当你说的话能改善沉默时才开口。" — 甘地',
+            '"An ounce of practice is worth more than tons of preaching." — Gandhi',
+            '"一盎司的实践比成吨的布道更有价值。" — 甘地',
+            '"The enemy is fear. We think it is hate; but, it is fear." — Gandhi',
+            '"敌人是恐惧。我们以为是仇恨，但其实是恐惧。" — 甘地',
+            '"You may never know what results come of your actions, but if you do nothing, there will be no results." — Gandhi',
+            '"你可能永远不知道你的行动会带来什么结果，但如果你什么都不做，就不会有结果。" — 甘地',
+            '"I cannot conceive of a greater loss than the loss of ones self-respect." — Gandhi',
+            '"我无法想象比失去自尊更大的损失。" — 甘地',
+            '"Even if you are a minority of one, the truth is the truth." — Gandhi',
+            '"即使你是唯一的少数，真理仍然是真理。" — 甘地',
+            '"A man is the sum of his actions, of what he has done, of what he can do, nothing else." — Gandhi',
+            '"一个人是他行为的总和，是他所做的，是他能做的，仅此而已。" — 甘地',
+            '"I am prepared to die, but there is no cause for which I am prepared to kill." — Gandhi',
+            '"我准备好去死，但没有任何事业能让我准备好去杀人。" — 甘地',
+            '"Truth never damages a cause that is just." — Gandhi',
+            '"真理永远不会损害正义的事业。" — 甘地',
+            '"Nonviolence is a weapon of the strong." — Gandhi',
+            '"非暴力是强者的武器。" — 甘地'
+        ];
+
+        // ===== 弹幕系统（防重叠） =====
+        const danmakuContainer = document.getElementById('danmakuContainer');
+        const usedTracks = new Set();
+        const TRACK_HEIGHT = 36;
+        const MAX_TRACKS = Math.floor(window.innerHeight / TRACK_HEIGHT) - 4;
+
+        function getAvailableTrack() {
+            const available = [];
+            for (let i = 2; i < MAX_TRACKS - 2; i++) {
+                if (!usedTracks.has(i)) available.push(i);
+            }
+            if (available.length === 0) {
+                usedTracks.clear();
+                for (let i = 2; i < MAX_TRACKS - 2; i++) available.push(i);
+            }
+            const track = available[Math.floor(Math.random() * available.length)];
+            usedTracks.add(track);
+            setTimeout(() => usedTracks.delete(track), 8000);
+            return track;
+        }
+
+        function spawnDanmaku() {
+            const quote = danmakuQuotes[Math.floor(Math.random() * danmakuQuotes.length)];
+            const item = document.createElement('div');
+            item.className = 'danmaku-item';
+            item.textContent = quote;
+            const track = getAvailableTrack();
+            item.style.top = (track * TRACK_HEIGHT) + 'px';
+            item.style.animationDuration = (16 + Math.random() * 12) + 's';
+            danmakuContainer.appendChild(item);
+            setTimeout(() => item.remove(), 30000);
+        }
+
+        for (let i = 0; i < 4; i++) {
+            setTimeout(spawnDanmaku, i * 2500);
+        }
+        setInterval(spawnDanmaku, 4000);
+
+        // ===== 追光 + 引导系统 =====
+        const spotlight = document.getElementById('spotlight');
+        const guideOverlay = document.getElementById('guideOverlay');
+        const guidePotato = document.getElementById('guidePotato');
+        const guideLight = document.getElementById('guideLight');
+        const guideCake = document.getElementById('guideCake');
+        const hintText = document.getElementById('hintText');
+
+        let guideStep = 0;
+        const guides = [
+            { el: guidePotato, hint: '先和土豆打个招呼吧 ~', x: '10%', y: '80%' },
+            { el: guideLight, hint: '关掉灯光，许个愿吧 ~', x: '90%', y: '10%' },
+            { el: guideCake, hint: '吹灭蜡烛，愿望成真 ~', x: '50%', y: '50%' }
+        ];
+
+        function moveSpotlightTo(x, y) {
+            spotlight.style.left = x;
+            spotlight.style.top = y;
+            spotlight.classList.add('active');
+        }
+
+        function hideSpotlight() {
+            spotlight.classList.remove('active');
+        }
+
+        function showGuide() {
+            guideOverlay.classList.add('show');
+            guides.forEach((g, i) => {
+                g.el.classList.toggle('active', i === guideStep);
+            });
+            const current = guides[guideStep];
+            hintText.textContent = current.hint;
+            moveSpotlightTo(current.x, current.y);
+        }
+
+        function nextGuide() {
+            guideStep++;
+            if (guideStep >= guides.length) {
+                guideOverlay.classList.remove('show');
+                hideSpotlight();
+                return;
+            }
+            guides.forEach((g, i) => {
+                g.el.classList.toggle('active', i === guideStep);
+            });
+            const current = guides[guideStep];
+            hintText.textContent = current.hint;
+            moveSpotlightTo(current.x, current.y);
+        }
+
+        setTimeout(showGuide, 1000);
+
+        // ===== 开关灯 =====
+        const scene = document.getElementById('scene');
+        const lightSwitch = document.getElementById('lightSwitch');
+        let isDark = false;
+
+        lightSwitch.addEventListener('click', () => {
+            isDark = !isDark;
+            scene.classList.toggle('dark', isDark);
+            lightSwitch.textContent = isDark ? '🌙' : '💡';
+            if (guideStep === 1) nextGuide();
+        });
+
+        // ===== 吹蜡烛 =====
+        const flame = document.getElementById('flame');
+        const flameGlow = document.getElementById('flameGlow');
+        const smoke = document.getElementById('smoke');
+        const cakeWrapper = document.getElementById('cakeWrapper');
+        const cardBtn = document.getElementById('cardBtn');
+        let candleLit = true;
+        let audioCtx = null;
+        let cardRevealed = false;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playBlowSound() {
+            initAudio();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.setValueAtTime(500, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(60, audioCtx.currentTime + 0.5);
+            gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5);
+            osc.start(audioCtx.currentTime);
+            osc.stop(audioCtx.currentTime + 0.5);
+        }
+
+        function playChime() {
+            initAudio();
+            const notes = [523, 659, 784, 1047];
+            notes.forEach((freq, i) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + i * 0.15);
+                gain.gain.setValueAtTime(0.04, audioCtx.currentTime + i * 0.15);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + i * 0.15 + 0.8);
+                osc.start(audioCtx.currentTime + i * 0.15);
+                osc.stop(audioCtx.currentTime + i * 0.15 + 0.8);
+            });
+        }
+
+        function revealCardButton() {
+            if (cardRevealed) return;
+            cardRevealed = true;
+            cardBtn.classList.remove('hidden');
+            hintText.textContent = '你的贺卡准备好了';
+            setTimeout(() => {
+                cardOverlay.classList.add('active');
+                createConfetti();
+                playChime();
+            }, 1500);
+        }
+
+        function blowCandle() {
+            if (!candleLit) return;
+            candleLit = false;
+            flame.classList.add('out');
+            flameGlow.classList.add('out');
+            smoke.classList.add('active');
+            playBlowSound();
+            setTimeout(() => {
+                createConfetti();
+                playChime();
+            }, 300);
+
+            const bubble = document.getElementById('potatoBubble');
+            bubble.textContent = '哇！好厉害！✨';
+            bubble.classList.add('show');
+            setTimeout(() => bubble.classList.remove('show'), 2500);
+
+            setTimeout(revealCardButton, 800);
+            if (guideStep === 2) nextGuide();
+        }
+
+        cakeWrapper.addEventListener('click', () => {
+            if (candleLit) {
+                cakeWrapper.classList.add('shaking');
+                setTimeout(() => cakeWrapper.classList.remove('shaking'), 500);
+                blowCandle();
+            }
+        });
+
+        let mediaStream = null;
+        let analyser = null;
+        let dataArray = null;
+        let isListening = false;
+
+        async function startBlowDetection() {
+            try {
+                mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                analyser = audioCtx.createAnalyser();
+                const source = audioCtx.createMediaStreamSource(mediaStream);
+                source.connect(analyser);
+                analyser.fftSize = 256;
+                dataArray = new Uint8Array(analyser.frequencyBinCount);
+                isListening = true;
+                detectBlow();
+            } catch (err) {
+                console.log('Microphone not available');
+            }
+        }
+
+        function detectBlow() {
+            if (!isListening || !candleLit) return;
+            analyser.getByteFrequencyData(dataArray);
+            let lowFreq = 0;
+            for (let i = 0; i < 10; i++) lowFreq += dataArray[i];
+            lowFreq /= 10;
+            if (lowFreq > 70) {
+                blowCandle();
+                return;
+            }
+            requestAnimationFrame(detectBlow);
+        }
+
+        document.addEventListener('click', () => {
+            if (!isListening && candleLit) startBlowDetection();
+        }, { once: true });
+
+        // ===== 土豆交互（中文颜文字） =====
+        const potato = document.getElementById('potato');
+        const potatoBubble = document.getElementById('potatoBubble');
+        const potatoMessages = [
+            'Happy Birthday / 英语',
+            'Joyeux Anniversaire / 法语',
+            'Alles Gute zum Geburtstag / 德语',
+            'Buon Compleanno / 意大利语',
+            'Feliz Cumpleaños / 西班牙语',
+            'Parabéns / 葡萄牙语',
+            'С Днём Рождения / 俄语',
+            'Tillykke med fødselsdagen / 丹麦语',
+            'Grattis på födelsedagen / 瑞典语',
+            'Van harte gefeliciteerd / 荷兰语',
+            'Wszystkiego najlepszego / 波兰语',
+            'Χρόνια Πολλά / 希腊语',
+            'Doğum günün kutlu olsun / 土耳其语',
+            'Feliz Aniversário / 葡萄牙语(巴西)',
+            'お誕生日おめでとう / 日语',
+            '생일 축하합니다 / 韩语',
+            'สุขสันต์วันเกิด / 泰语',
+            'Chúc mừng sinh nhật / 越南语',
+            'Selamat Hari Lahir / 马来语',
+            'Hartelijk gefeliciteerd / 比利时语',
+            'Palju õnne sünnipäevaks / 爱沙尼亚语',
+            'Gratulerer med dagen / 挪威语',
+            'Všechno nejlepší / 捷克语',
+            'La multi ani / 罗马尼亚语',
+            'Boldog születésnapot / 匈牙利语'
+        ];
+        let msgIdx = 0;
+
+        potato.addEventListener('click', () => {
+            potatoBubble.textContent = potatoMessages[msgIdx];
+            potatoBubble.classList.add('show');
+            msgIdx = (msgIdx + 1) % potatoMessages.length;
+            createParticles(potato);
+            setTimeout(() => potatoBubble.classList.remove('show'), 2800);
+            if (guideStep === 0) nextGuide();
+        });
+
+        function createParticles(element) {
+            const rect = element.getBoundingClientRect();
+            for (let i = 0; i < 5; i++) {
+                const p = document.createElement('div');
+                p.className = 'particle';
+                p.style.left = (rect.left + rect.width / 2 + (Math.random() - 0.5) * 60) + 'px';
+                p.style.top = (rect.top + rect.height / 2 + (Math.random() - 0.5) * 60) + 'px';
+                p.style.background = ['#B8A080', '#C9A9A0', '#B8A0A8', '#D4C4B0'][Math.floor(Math.random() * 4)];
+                document.body.appendChild(p);
+                setTimeout(() => p.remove(), 2500);
+            }
+        }
+
+        // ===== 彩纸 =====
+        function createConfetti() {
+            const colors = ['#B8A080', '#C9A9A0', '#B8A0A8', '#D4C4B0', '#E8D5D0', '#A09088'];
+            for (let i = 0; i < 40; i++) {
+                const c = document.createElement('div');
+                c.className = 'confetti';
+                c.style.left = Math.random() * 100 + 'vw';
+                c.style.background = colors[Math.floor(Math.random() * colors.length)];
+                c.style.width = (3 + Math.random() * 5) + 'px';
+                c.style.height = (3 + Math.random() * 5) + 'px';
+                c.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+                c.style.animation = `confettiFall ${2.5 + Math.random() * 2}s linear forwards`;
+                c.style.animationDelay = Math.random() * 0.6 + 's';
+                document.body.appendChild(c);
+                setTimeout(() => c.remove(), 5500);
+            }
+        }
+
+        // ===== 贺卡 =====
+        const cardOverlay = document.getElementById('cardOverlay');
+        const cardClose = document.getElementById('cardClose');
+
+        cardBtn.addEventListener('click', () => {
+            cardOverlay.classList.add('active');
+            createConfetti();
+            playChime();
+        });
+
+        cardClose.addEventListener('click', () => {
+            cardOverlay.classList.remove('active');
+        });
+
+        cardOverlay.addEventListener('click', (e) => {
+            if (e.target === cardOverlay) cardOverlay.classList.remove('active');
+        });
+
+        // ===== 键盘 =====
+        document.addEventListener('keydown', (e) => {
+            if (e.key === ' ' || e.key === 'Enter') {
+                if (cardOverlay.classList.contains('active')) {
+                    cardOverlay.classList.remove('active');
+                } else if (candleLit) {
+                    blowCandle();
+                }
+            }
+            if (e.key === 'Escape') cardOverlay.classList.remove('active');
+        });
+    </script>
+</body>
+</html>
